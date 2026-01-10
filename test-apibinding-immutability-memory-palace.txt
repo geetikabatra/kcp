@@ -1,0 +1,649 @@
+# Memory Palace: TestAPIBindingAPIExportReferenceImmutability
+## Using a MALL as the Reference Location
+
+---
+
+## THE STORY
+
+You are visiting a WEDDING MALL where binding ceremonies happen.
+You'll walk through 15 LOCATIONS in sequence, each representing a code block.
+The mall enforces ONE RULE: "Once bound, the bond CANNOT be changed!"
+
+---
+
+## MALL FLOOR MAP
+
+```
+                    WEDDING MALL - IMMUTABILITY FLOOR
+    ═══════════════════════════════════════════════════════════════
+
+    [ENTRANCE]                                          [EXIT - REJECTION]
+        │                                                      ▲
+        ▼                                                      │
+    ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐
+    │ 1.DOOR  │──▶│ 2.LOBBY │──▶│ 3.ARCH  │──▶│4.CHAPEL │──▶│5.REGISTRY│
+    │t.Parallel│  │SharedKcp│   │3 Paths  │   │Provider │   │BaseConfig│
+    └─────────┘   └─────────┘   └─────────┘   └─────────┘   └─────────┘
+                                                                │
+    ┌─────────────────────────────────────────────────────────────┘
+    ▼
+    ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐
+    │6.CLIENT │──▶│7.ALTAR1 │──▶│8.ALTAR2 │──▶│9.BINDING│──▶│10.VERIFY│
+    │ DESK    │   │Cowboys  │   │Other    │   │ HALL    │   │  DESK   │
+    └─────────┘   └─────────┘   └─────────┘   └─────────┘   └─────────┘
+                                                                │
+    ┌─────────────────────────────────────────────────────────────┘
+    ▼
+    ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐   ┌─────────┐
+    │11.COPY  │──▶│12.FORGE │──▶│13.PATCH │──▶│14.GUARD │──▶│15.REJECT│
+    │ ROOM    │   │ ROOM    │   │ COUNTER │   │ BOOTH   │   │ MESSAGE │
+    └─────────┘   └─────────┘   └─────────┘   └─────────┘   └─────────┘
+```
+
+---
+
+## LOCATION 1: THE ENTRANCE DOOR
+**Code Lines:** 64-66
+**Mnemonic:** "Enter PARALLEL universe where CONTROL-PLANE rules"
+
+```go
+func TestAPIBindingAPIExportReferenceImmutability(t *testing.T) {
+    t.Parallel()
+    framework.Suite(t, "control-plane")
+```
+
+**Vivid Image:**
+You push open the mall's REVOLVING DOOR (Parallel).
+Above the door, a glowing sign reads "CONTROL-PLANE SUITE".
+Multiple versions of you enter simultaneously (parallel execution).
+
+**Memory Anchors:**
+- REVOLVING DOOR = `t.Parallel()` (multiple tests run simultaneously)
+- NEON SIGN = `framework.Suite(t, "control-plane")` (test suite filter)
+
+**Walk-through:**
+"I push the PARALLEL revolving door and see the CONTROL-PLANE neon sign."
+
+---
+
+## LOCATION 2: THE LOBBY (Server Desk)
+**Code Lines:** 68-71
+**Mnemonic:** "SHARED server gives you a CONTEXT with CANCEL button"
+
+```go
+    server := kcptesting.SharedKcpServer(t)
+
+    ctx, cancel := context.WithCancel(context.Background())
+    t.Cleanup(cancel)
+```
+
+**Vivid Image:**
+In the lobby, a SHARED RECEPTION DESK serves all visitors.
+The receptionist hands you a VISITOR BADGE (context) with a RED CANCEL BUTTON.
+A CLEANUP CREW stands ready to collect badges when you leave.
+
+**Memory Anchors:**
+- SHARED DESK = `kcptesting.SharedKcpServer(t)` (shared test server)
+- VISITOR BADGE = `ctx` (context)
+- RED BUTTON = `cancel` (cancel function)
+- CLEANUP CREW = `t.Cleanup(cancel)` (cleanup on test end)
+
+**Walk-through:**
+"At the SHARED desk, I get a BADGE with a CANCEL button. CLEANUP crew notes my badge."
+
+---
+
+## LOCATION 3: THE THREE ARCHWAYS (Workspace Creation)
+**Code Lines:** 73-75
+**Mnemonic:** "ORG arch leads to PROVIDER and CONSUMER arches"
+
+```go
+    orgPath, _ := kcptesting.NewWorkspaceFixture(t, server, core.RootCluster.Path(),
+                    kcptesting.WithType(core.RootCluster.Path(), "organization"))
+    providerPath, _ := kcptesting.NewWorkspaceFixture(t, server, orgPath,
+                    kcptesting.WithName("service-provider-1"))
+    consumerPath, _ := kcptesting.NewWorkspaceFixture(t, server, orgPath,
+                    kcptesting.WithName("consumer-1-bound-against-1"))
+```
+
+**Vivid Image:**
+You see THREE STONE ARCHWAYS:
+1. CENTER ARCH (largest) - labeled "ORGANIZATION" - leads to main hall
+2. LEFT ARCH - labeled "SERVICE-PROVIDER-1" - leads to provider chapel
+3. RIGHT ARCH - labeled "CONSUMER-1-BOUND-AGAINST-1" - leads to consumer chapel
+
+All three arches share the same ROOT foundation.
+
+**Memory Anchors:**
+- CENTER ARCH = `orgPath` (organization workspace)
+- LEFT ARCH = `providerPath` (service provider workspace)
+- RIGHT ARCH = `consumerPath` (consumer workspace)
+- ROOT FOUNDATION = `core.RootCluster.Path()` (root cluster)
+
+**Walk-through:**
+"Three ARCHES: ORG in center, PROVIDER on left, CONSUMER on right. All on ROOT foundation."
+
+---
+
+## LOCATION 4: THE PROVIDER'S CHAPEL
+**Code Lines:** 77
+**Mnemonic:** "BASE CONFIG is the chapel's FOUNDATION"
+
+```go
+    cfg := server.BaseConfig(t)
+```
+
+**Vivid Image:**
+You enter the provider's chapel. The floor is made of a single BASE CONFIG stone.
+This foundation supports everything built on top.
+
+**Memory Anchors:**
+- STONE FLOOR = `cfg` (base configuration)
+- `server.BaseConfig(t)` = foundation of the chapel
+
+**Walk-through:**
+"The chapel floor is one solid BASE CONFIG stone."
+
+---
+
+## LOCATION 5: THE CLIENT REGISTRY DESK
+**Code Lines:** 79-80
+**Mnemonic:** "CLUSTER CLIENT created, NO ERROR allowed"
+
+```go
+    kcpClusterClient, err := kcpclientset.NewForConfig(cfg)
+    require.NoError(t, err, "failed to construct kcp cluster client for server")
+```
+
+**Vivid Image:**
+At the REGISTRY DESK, a clerk creates your CLUSTER CLIENT ID card.
+A strict BOUNCER checks for errors - "NO ERROR or you're out!"
+
+**Memory Anchors:**
+- CLIENT ID CARD = `kcpClusterClient` (cluster client)
+- CLERK = `kcpclientset.NewForConfig(cfg)` (creates client)
+- BOUNCER = `require.NoError(t, err, ...)` (error check)
+
+**Walk-through:**
+"Clerk makes my CLUSTER CLIENT card. BOUNCER says NO ERRORS allowed."
+
+---
+
+## LOCATION 6: ALTAR 1 - THE COWBOYS EXPORT
+**Code Lines:** 82-101
+**Mnemonic:** "TODAY-COWBOYS altar with WILDWEST resources"
+
+```go
+    t.Logf("Create an APIExport today-cowboys in %q", providerPath)
+    cowboysAPIExport := &apisv1alpha2.APIExport{
+        ObjectMeta: metav1.ObjectMeta{
+            Name: "today-cowboys",
+        },
+        Spec: apisv1alpha2.APIExportSpec{
+            Resources: []apisv1alpha2.ResourceSchema{
+                {
+                    Name:   "cowboys",
+                    Group:  "wildwest.dev",
+                    Schema: "today.cowboys.wildwest.dev",
+                    Storage: apisv1alpha2.ResourceSchemaStorage{
+                        CRD: &apisv1alpha2.ResourceSchemaStorageCRD{},
+                    },
+                },
+            },
+        },
+    }
+    _, err = kcpClusterClient.Cluster(providerPath).ApisV1alpha2().APIExports().Create(ctx, cowboysAPIExport, metav1.CreateOptions{})
+    require.NoError(t, err)
+```
+
+**Vivid Image:**
+ALTAR 1 is a COWBOYS-themed altar with a sign "TODAY-COWBOYS".
+A COWBOY HAT sits on the altar with a WILDWEST.DEV brand.
+The priest CREATES the altar in the PROVIDER's chapel.
+
+**Memory Anchors:**
+- COWBOY HAT = `cowboysAPIExport` (the APIExport object)
+- "TODAY-COWBOYS" SIGN = `Name: "today-cowboys"`
+- WILDWEST BRAND = `Group: "wildwest.dev"`
+- PRIEST CREATES = `.APIExports().Create(ctx, cowboysAPIExport, ...)`
+
+**Walk-through:**
+"At ALTAR 1, a COWBOY HAT labeled TODAY-COWBOYS with WILDWEST brand. Priest CREATES it."
+
+---
+
+## LOCATION 7: ALTAR 2 - THE OTHER EXPORT
+**Code Lines:** 103-122
+**Mnemonic:** "OTHER-EXPORT altar - the TEMPTATION"
+
+```go
+    t.Logf("Create an APIExport other-export in %q", providerPath)
+    otherAPIExport := &apisv1alpha2.APIExport{
+        ObjectMeta: metav1.ObjectMeta{
+            Name: "other-export",
+        },
+        Spec: apisv1alpha2.APIExportSpec{
+            Resources: []apisv1alpha2.ResourceSchema{
+                {
+                    Name:   "cowboys",
+                    Group:  "wildwest.dev",
+                    Schema: "today.cowboys.wildwest.dev",
+                    Storage: apisv1alpha2.ResourceSchemaStorage{
+                        CRD: &apisv1alpha2.ResourceSchemaStorageCRD{},
+                    },
+                },
+            },
+        },
+    }
+    _, err = kcpClusterClient.Cluster(providerPath).ApisV1alpha2().APIExports().Create(ctx, otherAPIExport, metav1.CreateOptions{})
+    require.NoError(t, err)
+```
+
+**Vivid Image:**
+ALTAR 2 is identical to Altar 1, but with a DIFFERENT SIGN: "OTHER-EXPORT".
+This is the TEMPTATION altar - looks similar but is FORBIDDEN to switch to.
+A SNAKE coils around it (temptation to change bindings).
+
+**Memory Anchors:**
+- ALTAR 2 = `otherAPIExport` (the other APIExport)
+- "OTHER-EXPORT" SIGN = `Name: "other-export"`
+- SNAKE = The temptation to change binding reference later
+- SAME COWBOYS = Same resources, different name
+
+**Walk-through:**
+"ALTAR 2 has OTHER-EXPORT sign with same cowboys. A SNAKE tempts you to switch later."
+
+---
+
+## LOCATION 8: THE BINDING HALL (Creating the Binding)
+**Code Lines:** 124-142
+**Mnemonic:** "BINDING ceremony - Consumer BINDS to TODAY-COWBOYS"
+
+```go
+    t.Logf("Create an APIBinding in %q that points to the today-cowboys export from %q", consumerPath, providerPath)
+    apiBinding := &apisv1alpha2.APIBinding{
+        ObjectMeta: metav1.ObjectMeta{
+            Name: "cowboys",
+        },
+        Spec: apisv1alpha2.APIBindingSpec{
+            Reference: apisv1alpha2.BindingReference{
+                Export: &apisv1alpha2.ExportBindingReference{
+                    Path: providerPath.String(),
+                    Name: "today-cowboys",
+                },
+            },
+        },
+    }
+
+    kcptestinghelpers.Eventually(t, func() (bool, string) {
+        _, err = kcpClusterClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Create(ctx, apiBinding, metav1.CreateOptions{})
+        return err == nil, fmt.Sprintf("Error creating APIBinding: %v", err)
+    }, wait.ForeverTestTimeout, time.Millisecond*100)
+```
+
+**Vivid Image:**
+The BINDING HALL is a wedding chapel. The CONSUMER stands at the altar.
+A GOLDEN CHAIN (binding) connects CONSUMER to ALTAR 1 (today-cowboys).
+The chain has a LOCK with PROVIDER PATH and "today-cowboys" engraved.
+A priest EVENTUALLY completes the ceremony (retry until success).
+
+**Memory Anchors:**
+- GOLDEN CHAIN = `apiBinding` (the APIBinding object)
+- LOCK ENGRAVING = `Path: providerPath.String()` + `Name: "today-cowboys"`
+- WEDDING = `.APIBindings().Create()` (binding creation)
+- EVENTUALLY = `kcptestinghelpers.Eventually()` (retry mechanism)
+- 100ms HEARTBEAT = `time.Millisecond*100` (poll interval)
+
+**Walk-through:**
+"In BINDING HALL, CONSUMER binds with GOLDEN CHAIN to TODAY-COWBOYS. Priest EVENTUALLY succeeds."
+
+---
+
+## LOCATION 9: THE VERIFICATION DESK
+**Code Lines:** 144-146
+**Mnemonic:** "VERIFY the binding EXISTS - GET it back"
+
+```go
+    t.Logf("Make sure we can get the APIBinding we just created")
+    apiBinding, err = kcpClusterClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Get(ctx, apiBinding.Name, metav1.GetOptions{})
+    require.NoError(t, err)
+```
+
+**Vivid Image:**
+At the VERIFICATION DESK, a clerk RETRIEVES your binding certificate.
+The clerk uses GET to fetch the document and hands it back to you.
+BOUNCER checks: "NO ERROR - binding verified!"
+
+**Memory Anchors:**
+- VERIFICATION DESK = Confirmation step
+- GET DOCUMENT = `.APIBindings().Get(ctx, apiBinding.Name, ...)`
+- CERTIFICATE = `apiBinding` (returned object)
+- BOUNCER = `require.NoError(t, err)` (error check)
+
+**Walk-through:**
+"At VERIFICATION DESK, clerk GETS my binding certificate. BOUNCER confirms NO ERROR."
+
+---
+
+## LOCATION 10: THE COPY ROOM
+**Code Lines:** 148-151
+**Mnemonic:** "DEEP COPY and CHANGE the name to other-export"
+
+```go
+    patchedBinding := apiBinding.DeepCopy()
+    patchedBinding.Spec.Reference.Export.Name = "other-export"
+    mergePatch, err := jsonpatch.CreateMergePatch(encodeJSON(t, apiBinding), encodeJSON(t, patchedBinding))
+    require.NoError(t, err)
+```
+
+**Vivid Image:**
+In the COPY ROOM, you make a DEEP COPY of your binding certificate.
+On the copy, you ERASE "today-cowboys" and write "other-export" (the temptation!).
+A MERGE MACHINE creates a PATCH document showing the difference.
+The machine ENCODES both originals to JSON before comparing.
+
+**Memory Anchors:**
+- COPY MACHINE = `apiBinding.DeepCopy()` (creates patchedBinding)
+- ERASER + PEN = `.Export.Name = "other-export"` (change the name)
+- MERGE MACHINE = `jsonpatch.CreateMergePatch()` (creates patch)
+- JSON ENCODER = `encodeJSON(t, ...)` (converts to JSON bytes)
+
+**Walk-through:**
+"In COPY ROOM, DEEP COPY the binding. ERASE today-cowboys, WRITE other-export. MERGE MACHINE makes patch."
+
+---
+
+## LOCATION 11: THE PATCH COUNTER
+**Code Lines:** 153-161
+**Mnemonic:** "Try to PATCH but get REJECTED - immutability enforced!"
+
+```go
+    t.Logf("Try to patch the APIBinding to point at other-export and make sure we get the expected error")
+    kcptestinghelpers.Eventually(t, func() (bool, string) {
+        _, err = kcpClusterClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Patch(ctx, apiBinding.Name, types.MergePatchType, mergePatch, metav1.PatchOptions{})
+        expected := "APIExport reference must not be changed"
+        if strings.Contains(err.Error(), expected) {
+            return true, ""
+        }
+        return false, fmt.Sprintf("Expecting error to contain %q but got %v", expected, err)
+    }, wait.ForeverTestTimeout, 100*time.Millisecond)
+}
+```
+
+**Vivid Image:**
+At the PATCH COUNTER, you try to submit your modified certificate.
+The clerk attempts to PATCH the binding with your changes.
+A GIANT RED STAMP comes down: "REJECTED - APIExport reference must not be changed!"
+The clerk EVENTUALLY gets the expected rejection (the test PASSES when rejection happens).
+The GUARD recites the SACRED RULE: "Immutability is the law!"
+
+**Memory Anchors:**
+- PATCH COUNTER = `.APIBindings().Patch()` (patch attempt)
+- MERGE PATCH TYPE = `types.MergePatchType` (patch type)
+- RED STAMP = Expected error message
+- SACRED RULE = `"APIExport reference must not be changed"`
+- EVENTUALLY = `kcptestinghelpers.Eventually()` (retry until expected error)
+- SUCCESS = Error contains the expected message (test passes!)
+
+**Walk-through:**
+"At PATCH COUNTER, try to PATCH. REJECTED! Sacred rule: 'Reference must not be changed!' Test PASSES."
+
+---
+
+## COMPLETE MEMORY SEQUENCE
+
+Walk through the mall in order, reciting each location:
+
+```
+1. ENTRANCE DOOR
+   "Push PARALLEL door, see CONTROL-PLANE sign"
+   → t.Parallel() + framework.Suite()
+
+2. LOBBY
+   "SHARED desk, get BADGE with CANCEL, CLEANUP crew"
+   → SharedKcpServer + context.WithCancel + t.Cleanup
+
+3. THREE ARCHWAYS
+   "ORG center, PROVIDER left, CONSUMER right, ROOT foundation"
+   → NewWorkspaceFixture x3 (org, provider, consumer)
+
+4. CHAPEL FLOOR
+   "BASE CONFIG stone floor"
+   → server.BaseConfig(t)
+
+5. CLIENT REGISTRY
+   "CLUSTER CLIENT card, BOUNCER says NO ERROR"
+   → kcpclientset.NewForConfig + require.NoError
+
+6. ALTAR 1 - COWBOYS
+   "TODAY-COWBOYS hat, WILDWEST brand, priest CREATES"
+   → APIExport{Name: "today-cowboys"} + Create()
+
+7. ALTAR 2 - OTHER
+   "OTHER-EXPORT with SNAKE temptation"
+   → APIExport{Name: "other-export"} + Create()
+
+8. BINDING HALL
+   "GOLDEN CHAIN locks to today-cowboys, EVENTUALLY succeeds"
+   → APIBinding + Eventually + Create()
+
+9. VERIFICATION DESK
+   "GET certificate, BOUNCER confirms"
+   → Get() + require.NoError
+
+10. COPY ROOM
+    "DEEP COPY, ERASE cowboys WRITE other, MERGE MACHINE"
+    → DeepCopy() + change name + CreateMergePatch()
+
+11. PATCH COUNTER
+    "PATCH rejected! Sacred rule: REFERENCE MUST NOT CHANGE!"
+    → Patch() + expect error + test passes
+```
+
+---
+
+## MNEMONIC SENTENCE
+
+**First letters of each location:**
+E-L-A-C-R-A-A-B-V-C-P
+
+**Memory Sentence:**
+"**E**very **L**awyer **A**t **C**ourt **R**equires **A**n **A**ccurate **B**inding **V**erification **C**opy **P**atched"
+
+---
+
+## CODE FLOW VISUALIZATION
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                         TEST SETUP                                │
+├──────────────────────────────────────────────────────────────────┤
+│  t.Parallel()                    ← Run in parallel               │
+│  framework.Suite("control-plane") ← Gate to suite                │
+│  server := SharedKcpServer(t)    ← Get shared server             │
+│  ctx, cancel := WithCancel()     ← Create context                │
+│  t.Cleanup(cancel)               ← Register cleanup              │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     WORKSPACE CREATION                            │
+├──────────────────────────────────────────────────────────────────┤
+│  orgPath      ← NewWorkspaceFixture(root, "organization")        │
+│  providerPath ← NewWorkspaceFixture(org, "service-provider-1")   │
+│  consumerPath ← NewWorkspaceFixture(org, "consumer-1-...")       │
+│  cfg          ← server.BaseConfig(t)                             │
+│  kcpClient    ← kcpclientset.NewForConfig(cfg)                   │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     CREATE TWO EXPORTS                            │
+├──────────────────────────────────────────────────────────────────┤
+│  EXPORT 1: "today-cowboys"                                        │
+│    └─ kcpClient.Cluster(providerPath).APIExports().Create()      │
+│                                                                   │
+│  EXPORT 2: "other-export"  ← THE TEMPTATION                      │
+│    └─ kcpClient.Cluster(providerPath).APIExports().Create()      │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     CREATE BINDING                                │
+├──────────────────────────────────────────────────────────────────┤
+│  apiBinding := APIBinding{                                        │
+│    Reference: {                                                   │
+│      Export: {Path: providerPath, Name: "today-cowboys"}         │
+│    }                                                              │
+│  }                                                                │
+│  Eventually → Create(apiBinding)  ← BINDING CEREMONY             │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     VERIFY BINDING EXISTS                         │
+├──────────────────────────────────────────────────────────────────┤
+│  apiBinding = Get(apiBinding.Name)  ← RETRIEVE CERTIFICATE       │
+│  require.NoError(err)               ← CONFIRM SUCCESS            │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     ATTEMPT TO CHANGE REFERENCE                   │
+├──────────────────────────────────────────────────────────────────┤
+│  patchedBinding := apiBinding.DeepCopy()                         │
+│  patchedBinding.Spec.Reference.Export.Name = "other-export"      │
+│  mergePatch := CreateMergePatch(original, patched)               │
+└──────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                     EXPECT REJECTION                              │
+├──────────────────────────────────────────────────────────────────┤
+│  Eventually {                                                     │
+│    err = Patch(apiBinding.Name, MergePatchType, mergePatch)      │
+│    if err.Contains("APIExport reference must not be changed") {  │
+│      return true  ← TEST PASSES! Immutability enforced!          │
+│    }                                                              │
+│  }                                                                │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## PRACTICE EXERCISE
+
+Close your eyes and walk through the mall:
+
+1. **ENTRANCE** - Push PARALLEL door, CONTROL-PLANE sign
+2. **LOBBY** - SHARED desk, BADGE + CANCEL, CLEANUP crew
+3. **ARCHES** - ORG, PROVIDER, CONSUMER on ROOT
+4. **CHAPEL** - BASE CONFIG floor
+5. **REGISTRY** - CLUSTER CLIENT card, NO ERROR bouncer
+6. **ALTAR 1** - TODAY-COWBOYS hat, WILDWEST brand
+7. **ALTAR 2** - OTHER-EXPORT, SNAKE temptation
+8. **BINDING HALL** - GOLDEN CHAIN to today-cowboys
+9. **VERIFY DESK** - GET certificate, confirm
+10. **COPY ROOM** - DEEP COPY, change name, MERGE MACHINE
+11. **PATCH COUNTER** - REJECTED! "Reference must not change!"
+
+---
+
+## KEY CODE PATTERNS TO REMEMBER
+
+### Pattern 1: Test Setup
+```go
+t.Parallel()
+framework.Suite(t, "control-plane")
+server := kcptesting.SharedKcpServer(t)
+ctx, cancel := context.WithCancel(context.Background())
+t.Cleanup(cancel)
+```
+
+### Pattern 2: Workspace Hierarchy
+```go
+orgPath, _ := kcptesting.NewWorkspaceFixture(t, server, core.RootCluster.Path(),
+                kcptesting.WithType(core.RootCluster.Path(), "organization"))
+providerPath, _ := kcptesting.NewWorkspaceFixture(t, server, orgPath,
+                kcptesting.WithName("provider-name"))
+consumerPath, _ := kcptesting.NewWorkspaceFixture(t, server, orgPath,
+                kcptesting.WithName("consumer-name"))
+```
+
+### Pattern 3: Client Creation
+```go
+cfg := server.BaseConfig(t)
+kcpClusterClient, err := kcpclientset.NewForConfig(cfg)
+require.NoError(t, err, "error message")
+```
+
+### Pattern 4: APIExport Creation
+```go
+apiExport := &apisv1alpha2.APIExport{
+    ObjectMeta: metav1.ObjectMeta{Name: "export-name"},
+    Spec: apisv1alpha2.APIExportSpec{
+        Resources: []apisv1alpha2.ResourceSchema{{
+            Name: "resource", Group: "group.dev", Schema: "schema.name",
+            Storage: apisv1alpha2.ResourceSchemaStorage{
+                CRD: &apisv1alpha2.ResourceSchemaStorageCRD{},
+            },
+        }},
+    },
+}
+_, err = kcpClient.Cluster(path).ApisV1alpha2().APIExports().Create(ctx, apiExport, metav1.CreateOptions{})
+```
+
+### Pattern 5: APIBinding Creation with Eventually
+```go
+apiBinding := &apisv1alpha2.APIBinding{
+    ObjectMeta: metav1.ObjectMeta{Name: "binding-name"},
+    Spec: apisv1alpha2.APIBindingSpec{
+        Reference: apisv1alpha2.BindingReference{
+            Export: &apisv1alpha2.ExportBindingReference{
+                Path: providerPath.String(),
+                Name: "export-name",
+            },
+        },
+    },
+}
+kcptestinghelpers.Eventually(t, func() (bool, string) {
+    _, err = kcpClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Create(ctx, apiBinding, metav1.CreateOptions{})
+    return err == nil, fmt.Sprintf("Error: %v", err)
+}, wait.ForeverTestTimeout, time.Millisecond*100)
+```
+
+### Pattern 6: Patch and Expect Error
+```go
+patchedObj := obj.DeepCopy()
+patchedObj.Spec.SomeField = "new-value"
+mergePatch, _ := jsonpatch.CreateMergePatch(encodeJSON(t, obj), encodeJSON(t, patchedObj))
+
+kcptestinghelpers.Eventually(t, func() (bool, string) {
+    _, err = client.Patch(ctx, obj.Name, types.MergePatchType, mergePatch, metav1.PatchOptions{})
+    if strings.Contains(err.Error(), "expected error message") {
+        return true, ""
+    }
+    return false, fmt.Sprintf("got: %v", err)
+}, wait.ForeverTestTimeout, 100*time.Millisecond)
+```
+
+---
+
+## FINAL SUMMARY
+
+The test validates that **APIBinding references are IMMUTABLE**:
+
+1. **Setup** - Create parallel test with shared server and context
+2. **Workspaces** - Create org → provider + consumer workspaces
+3. **Two Exports** - Create "today-cowboys" and "other-export" in provider
+4. **Binding** - Consumer binds to "today-cowboys"
+5. **Verify** - Confirm binding exists
+6. **Attempt Change** - Try to patch reference to "other-export"
+7. **Rejection** - Expect error: "APIExport reference must not be changed"
+
+**THE SACRED RULE: Once bound, the reference CANNOT be changed!**
+
+---
+
+Created using Jim Kwik's Memory Palace technique with a Wedding Mall theme.
+Each location represents a code block in sequential order for memorization.

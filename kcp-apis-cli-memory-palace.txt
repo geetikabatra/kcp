@@ -1,0 +1,410 @@
+# KCP Codebase Memory Palace
+## Using Jim Kwik's Method + Crows & Cobra Panchatantra Story
+
+---
+
+## THE STORY: Crows and the Cobra
+
+A pair of crows lived in a banyan tree. A wicked cobra lived in a hole at the tree's base
+and kept eating their eggs. The crows sought help from a wise jackal who devised a clever
+plan: steal the queen's necklace and drop it into the cobra's hole. When the king's guards
+came searching, they found the cobra and killed it. The crows lived happily ever after.
+
+---
+
+## MEMORY PALACE STRUCTURE
+
+We'll walk through 10 LOCATIONS in sequence. Each location has:
+- A STORY ELEMENT (from Panchatantra)
+- A KCP COMPONENT (what you're memorizing)
+- A VIVID IMAGE (bizarre, emotional, action-packed)
+
+---
+
+## LOCATION 1: THE BANYAN TREE (Entry Point)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** The ancient banyan tree where crows live
+
+**KCP Component:** `cmd/` Directory - All binary entrypoints
+
+**Vivid Image:**
+Picture a MASSIVE banyan tree with 5 main branches. Each branch has a glowing
+COMMAND PROMPT (cmd/) carved into it. The branches are labeled:
+- kcp (main trunk - largest)
+- kcp-front-proxy (branch facing forward)
+- virtual-workspaces (ethereal, shimmering branch)
+- cache-server (branch with ice crystals)
+- test-server (small testing branch)
+
+**Memory Hook:** "Commands grow from the tree trunk" - All binaries START here.
+
+**Transition to Next:** Look UP from the tree to see the crow's NEST...
+
+---
+
+## LOCATION 2: THE CROW'S NEST (High in the Tree)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** The crow couple's home/nest
+
+**KCP Component:** `pkg/` Directory - Core packages (the "home" of logic)
+
+**Vivid Image:**
+The nest is made of PACKAGES (pkg/). Two wise crows sit organizing:
+- One crow guards "server/" feathers (server logic)
+- Other crow arranges "reconciler/" twigs (controllers)
+- Eggs labeled: authorization/, admission/, virtual/, proxy/
+
+The nest is their CORE HOME - just like pkg/ is the core of KCP.
+
+**Memory Hook:** "The nest PACKAGES everything important for the family"
+
+**Transition to Next:** Look DOWN to the base of the tree...
+
+---
+
+## LOCATION 3: THE COBRA'S HOLE (Base of Tree)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Dark hole where the evil cobra lives
+
+**KCP Component:** `staging/` Directory - SDK, APIs, CLI modules
+
+**Vivid Image:**
+A dark hole with a STAGE inside (staging/). The cobra coils around:
+- sdk/ - A glowing software development kit box
+- cli/ - A command line interface keyboard
+- client-go/ - Go gopher holding a client briefcase
+- apimachinery/ - Machinery gears
+
+The cobra STAGES attacks from here - staging/ STAGES external modules!
+
+**Memory Hook:** "The cobra STAGES its attacks from the staging area"
+
+**Transition to Next:** The cobra slithers out, revealing what's inside...
+
+---
+
+## LOCATION 4: THE COBRA'S EGGS (Inside the Hole)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** The cobra's precious eggs it protects
+
+**KCP Component:** API Types - Custom Resources (the precious definitions)
+
+**Vivid Image:**
+Inside the hole are 5 GLOWING EGGS, each with an API group:
+1. tenancy.kcp.io - Egg with tiny WORKSPACE buildings inside
+2. apis.kcp.io - Egg with EXPORT/IMPORT arrows
+3. core.kcp.io - Egg with a LOGICAL CLUSTER brain
+4. cache.kcp.io - Egg frozen with CACHED ice
+5. topology.kcp.io - Egg with PARTITION grid lines
+
+**Memory Hook:** "API eggs are the cobra's most precious resource definitions"
+
+**Transition to Next:** A crow swoops down to steal an egg...
+
+---
+
+## LOCATION 5: THE CROW SWOOPING (Action Scene)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Crows attacking/defending against cobra
+
+**KCP Component:** Controllers/Reconcilers - The action-takers
+
+**Vivid Image:**
+A crow SWOOPS with a REMOTE CONTROL (reconciler/) in its beak:
+- apis/ button - Controls APIBinding, APIExport
+- tenancy/ button - Controls Workspace, WorkspaceType
+- core/ button - Controls LogicalCluster, Shard
+- cache/ button - Controls CachedResource
+
+The crow RECONCILES the conflict by pressing buttons!
+
+**Memory Hook:** "Controllers SWOOP in to RECONCILE problems"
+
+**Transition to Next:** The crow flies to find the wise jackal...
+
+---
+
+## LOCATION 6: THE WISE JACKAL'S DEN (Consultation)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Jackal giving wise advice to crows
+
+**KCP Component:** CLI Tools (`kubectl kcp`) - User's advisor/helper
+
+**Vivid Image:**
+A jackal wearing glasses sits at a COMMAND LINE terminal:
+```
+kubectl kcp workspace  -> "Go to this location"
+kubectl kcp bind       -> "Bind these together"
+kubectl kcp crd        -> "Snapshot these definitions"
+kubectl kcp claims     -> "Check these permissions"
+```
+The jackal ADVISES through CLI commands!
+
+**Memory Hook:** "The wise CLI jackal tells you what commands to use"
+
+**Transition to Next:** Jackal points toward the queen's palace...
+
+---
+
+## LOCATION 7: THE QUEEN'S BATHING POOL (Treasure)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Queen bathing with her precious necklace
+
+**KCP Component:** `config/` Directory - Precious configurations
+
+**Vivid Image:**
+A queen bathes wearing a NECKLACE made of:
+- CRD gems (config/crds/) - 70 precious YAML stones
+- Root pearls (config/root/) - Bootstrap treasures
+- Phase-0 diamonds (config/root-phase0/) - Initial precious items
+
+The configuration is the CROWN JEWELS of KCP!
+
+**Memory Hook:** "Config is the queen's precious necklace - handle with care"
+
+**Transition to Next:** The crow steals the necklace and flies...
+
+---
+
+## LOCATION 8: THE FLIGHT PATH (Journey)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Crow carrying necklace back to tree
+
+**KCP Component:** Request Flow - How requests travel through KCP
+
+**Vivid Image:**
+The crow flies carrying the necklace through checkpoints:
+1. FRONT PROXY gate (kcp-front-proxy) - "Which workspace?"
+2. AUTHORIZATION checkpoint - "Are you allowed?"
+3. ADMISSION booth - "Is this valid?"
+4. VIRTUAL WORKSPACE destination - "Here's your view"
+
+The necklace (request) travels through each checkpoint!
+
+**Memory Hook:** "Every request FLIES through proxy -> auth -> admission -> virtual"
+
+**Transition to Next:** Crow drops necklace into cobra's hole...
+
+---
+
+## LOCATION 9: THE KING'S GUARDS SEARCHING (Investigation)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Guards searching for the stolen necklace
+
+**KCP Component:** `test/` Directory - Testing (investigating code works)
+
+**Vivid Image:**
+Royal GUARDS with magnifying glasses search through:
+- test/e2e/ - End-to-end investigation (full crime scene)
+- test/integration/ - Integration search (connecting clues)
+- test/e2e/fixtures/ - Evidence locker (test data)
+
+Guards TEST every location to find bugs (the cobra)!
+
+**Memory Hook:** "Test guards INVESTIGATE to find and kill bugs"
+
+**Transition to Next:** Guards find and kill the cobra...
+
+---
+
+## LOCATION 10: HAPPILY EVER AFTER (Resolution)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+**Story Element:** Crows living peacefully, cobra defeated
+
+**KCP Component:** Working KCP System - All components harmonized
+
+**Vivid Image:**
+The tree is now PEACEFUL. Visualize the complete system:
+```
+                    BANYAN TREE (cmd/)
+                         |
+            +------------+------------+
+            |            |            |
+         NEST         HOLE        PALACE
+        (pkg/)     (staging/)    (config/)
+            |            |            |
+      Controllers    API Types      CRDs
+      Reconcilers    SDK/CLI      Bootstrap
+            |            |            |
+            +------------+------------+
+                         |
+                     HARMONY
+                  (Working KCP)
+```
+
+**Memory Hook:** "When all locations work together, KCP lives happily ever after"
+
+---
+
+## QUICK RECALL SEQUENCE
+
+Walk through in order, visualizing each scene:
+
+| # | Location | KCP Component | Memory Hook |
+|---|----------|---------------|-------------|
+| 1 | TREE | cmd/ | "Commands grow from trunk" |
+| 2 | NEST | pkg/ | "Core packages nested" |
+| 3 | HOLE | staging/ | "Staging the attack" |
+| 4 | EGGS | API Types | "Precious resource definitions" |
+| 5 | SWOOP | Controllers | "Reconcilers swoop to fix" |
+| 6 | JACKAL | CLI | "Wise CLI advisor" |
+| 7 | NECKLACE | config/ | "Precious configurations" |
+| 8 | FLIGHT | Request Flow | "Requests fly through checkpoints" |
+| 9 | GUARDS | test/ | "Tests investigate for bugs" |
+| 10 | PEACE | Full System | "Harmony when all works" |
+
+---
+
+## DETAILED SEQUENCE: Walk-Through Story
+
+Read this aloud while visualizing each scene:
+
+### Scene 1: Arrival
+"I arrive at the ancient BANYAN TREE. Its massive trunk has 'cmd/' carved into it.
+Five glowing branches extend outward: kcp, front-proxy, virtual-workspaces,
+cache-server, and test-server. These are the COMMAND entry points."
+
+### Scene 2: Looking Up
+"I look UP and see the CROW'S NEST made of packages. The parent crows organize
+their home: server/ feathers, reconciler/ twigs. This is pkg/ - the CORE HOME."
+
+### Scene 3: Looking Down
+"I look DOWN and see a dark HOLE at the tree base. Inside is a STAGE where
+the cobra coils around sdk/, cli/, client-go/, and apimachinery/.
+This is STAGING - where external modules live."
+
+### Scene 4: Inside the Hole
+"Peering into the hole, I see 5 GLOWING EGGS the cobra protects:
+- Tenancy egg (workspaces inside)
+- APIs egg (export/import arrows)
+- Core egg (logical cluster brain)
+- Cache egg (frozen with ice)
+- Topology egg (partition grid)
+These are the API TYPE definitions."
+
+### Scene 5: The Attack
+"A crow SWOOPS down with a REMOTE CONTROL in its beak! It has buttons:
+apis/, tenancy/, core/, cache/. The crow presses buttons to RECONCILE.
+These are the CONTROLLERS that take action."
+
+### Scene 6: Seeking Advice
+"The crow flies to the JACKAL'S DEN. The wise jackal sits at a terminal:
+'kubectl kcp workspace' - Go here
+'kubectl kcp bind' - Connect these
+'kubectl kcp crd' - Capture this
+'kubectl kcp claims' - Check permissions
+The CLI is your wise ADVISOR."
+
+### Scene 7: The Treasure
+"The jackal points to the QUEEN'S POOL. She wears a NECKLACE of:
+- CRD gems (70 YAML stones)
+- Root pearls (bootstrap treasures)
+- Phase-0 diamonds (initial items)
+Config/ is the PRECIOUS CONFIGURATION."
+
+### Scene 8: The Journey
+"The crow steals the necklace and FLIES through checkpoints:
+1. Front Proxy gate - 'Which workspace?'
+2. Authorization checkpoint - 'Are you allowed?'
+3. Admission booth - 'Is this valid?'
+4. Virtual workspace - 'Here's your view'
+Every REQUEST travels this path."
+
+### Scene 9: The Hunt
+"The king's GUARDS arrive with magnifying glasses:
+- e2e/ - Full crime scene investigation
+- integration/ - Connecting clues
+- fixtures/ - Evidence locker
+TESTS hunt for bugs like guards hunt for the cobra."
+
+### Scene 10: Peace
+"The cobra is defeated! The tree is PEACEFUL. All components work together:
+cmd/ tree + pkg/ nest + staging/ hole + config/ palace = HARMONY.
+The crows live HAPPILY EVER AFTER."
+
+---
+
+## BONUS: API TYPES MEMORY (The 5 Eggs)
+
+Remember "T-A-C-C-T" (sounds like "TACT"):
+
+| Letter | API Group | Egg Contents |
+|--------|-----------|--------------|
+| T | Tenancy.kcp.io | Workspace, WorkspaceType |
+| A | Apis.kcp.io | APIExport, APIBinding |
+| C | Core.kcp.io | LogicalCluster, Shard |
+| C | Cache.kcp.io | CachedResource |
+| T | Topology.kcp.io | Partition, PartitionSet |
+
+---
+
+## BONUS: CLI COMMANDS (Jackal's 4 Advices)
+
+Remember "W-B-C-C" = "Wise Birds Catch Cobras"
+
+| Letter | Command | Jackal Says |
+|--------|---------|-------------|
+| W | kubectl kcp Workspace | "Where to go?" |
+| B | kubectl kcp Bind | "Bind it together!" |
+| C | kubectl kcp Crd | "Capture the definition!" |
+| C | kubectl kcp Claims | "Check permissions!" |
+
+---
+
+## BONUS: REQUEST FLOW (The Flight Path)
+
+Remember "P-A-A-V" = "Proxy Admits All Virtually"
+
+| Step | Checkpoint | Question Asked |
+|------|------------|----------------|
+| P | Front Proxy | "Which workspace?" |
+| A | Authorization | "Are you allowed?" |
+| A | Admission | "Is this valid?" |
+| V | Virtual WS | "Here's your view" |
+
+---
+
+## PRACTICE EXERCISE
+
+Close your eyes and walk through the 10 locations:
+
+1. Stand at the BANYAN TREE - touch the cmd/ trunk
+2. Look up at the NEST - see pkg/ packages
+3. Look down at the HOLE - see staging/ modules
+4. Peer at the EGGS - count 5 API groups (T-A-C-C-T)
+5. Watch the SWOOP - see reconciler/ remote control
+6. Visit the JACKAL - hear CLI advice (W-B-C-C)
+7. See the NECKLACE - see config/ gems
+8. Follow the FLIGHT - pass through P-A-A-V checkpoints
+9. Watch the GUARDS - see test/ investigation
+10. Feel the PEACE - see complete harmony
+
+---
+
+## STORY SUMMARY FOR QUICK RECALL
+
+"The TREE (cmd/) holds a NEST (pkg/) above a HOLE (staging/) with EGGS (APIs).
+A crow SWOOPS (controllers) to the JACKAL (CLI) who points to the NECKLACE (config/).
+The crow FLIES (request flow) as GUARDS (tests) search.
+Finally, PEACE (working system)."
+
+---
+
+Created using Jim Kwik's Memory Palace technique with the Panchatantra story
+"The Crows and the Cobra" as the narrative framework.
+
+Key Principles Applied:
+1. LOCATION - 10 distinct story locations
+2. ASSOCIATION - KCP components linked to story elements
+3. IMAGINATION - Vivid, bizarre, emotional images
+4. SEQUENCE - Natural story flow preserves order

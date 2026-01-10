@@ -1,0 +1,494 @@
+================================================================================
+KCP CLI COMMANDS SKETCH - Option C (Hybrid Approach)
+================================================================================
+
+DESIGN PRINCIPLES:
+- Keep `bind` as user-friendly action command (backward compatible)
+- Add full resource-centric commands for power users
+- Consistent with kubectl patterns
+- Clear separation: consumer commands vs provider commands
+
+================================================================================
+CURRENT STRUCTURE (for reference)
+================================================================================
+
+kubectl kcp
+├── workspace (ws)     # Resource-centric with sub-commands
+├── bind               # Action-centric
+│   └── apiexport      # Creates APIBinding from APIExport reference
+├── claims             # Action-centric
+│   └── get
+│       └── apibinding # View permission claims
+└── crd                # Action-centric
+    └── snapshot       # Convert CRD → APIResourceSchema
+
+================================================================================
+PROPOSED STRUCTURE - Option C (Hybrid)
+================================================================================
+
+kubectl kcp
+├── workspace (ws)                    # [EXISTING] Workspace management
+│   ├── use <name>
+│   ├── current
+│   ├── create-context
+│   └── tree
+│
+├── bind                              # [EXISTING + EXTENDED] User-friendly binding
+│   ├── apiexport <path:export>       # [EXISTING] Create APIBinding
+│   ├── list                          # [NEW] Alias → apibinding list
+│   ├── get <name>                    # [NEW] Alias → apibinding get
+│   └── delete <name>                 # [NEW] Alias → apibinding delete
+│
+├── apibinding                        # [NEW] Full APIBinding resource management
+│   ├── list
+│   ├── get <name>
+│   ├── delete <name>
+│   ├── claims <name>                 # Inline claims view (convenience)
+│   └── update <name>                 # Update permission claims
+│
+├── apiexport                         # [NEW] APIExport discovery & management
+│   ├── list
+│   ├── get <name>
+│   ├── search [--workspace <path>]   # Find bindable exports
+│   └── create                        # For API providers
+│
+├── claims                            # [EXISTING + EXTENDED]
+│   └── get
+│       └── apibinding [name]         # [EXISTING]
+│   ├── accept <binding> <claim>      # [NEW] Accept pending claim
+│   └── reject <binding> <claim>      # [NEW] Reject pending claim
+│
+└── crd                               # [EXISTING]
+    └── snapshot
+
+================================================================================
+DETAILED COMMAND SPECIFICATIONS
+================================================================================
+
+--------------------------------------------------------------------------------
+kubectl kcp bind apiexport [EXISTING]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp bind apiexport <path:export-name> [flags]
+
+Flags:
+  --name string                    Name of the APIBinding to create
+  --accept-permission-claim list   Claims to accept (format: resource.group)
+  --reject-permission-claim list   Claims to reject (format: resource.group)
+  --timeout duration               Wait timeout (default: 30s)
+
+Examples:
+  # Basic binding
+  kubectl kcp bind apiexport root:my-service:my-export --name my-binding
+
+  # With permission claims
+  kubectl kcp bind apiexport root:my-service:my-export --name my-binding \
+    --accept-permission-claim secrets.core,configmaps.core
+
+  # Reject specific claims
+  kubectl kcp bind apiexport root:my-service:my-export --name my-binding \
+    --reject-permission-claim secrets.core
+
+--------------------------------------------------------------------------------
+kubectl kcp bind list [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp bind list [flags]
+
+Description:
+  List all APIBindings in the current workspace.
+  Alias for: kubectl kcp apibinding list
+
+Flags:
+  -o, --output string    Output format: table|wide|json|yaml (default: table)
+  --show-claims          Include permission claims status in output
+
+Examples:
+  # List all bindings
+  kubectl kcp bind list
+
+  # Wide output with more details
+  kubectl kcp bind list -o wide
+
+  # Show with claims status
+  kubectl kcp bind list --show-claims
+
+Output (table):
+  NAME           EXPORT                        PHASE   AGE
+  my-binding     root:my-service:my-export     Bound   5d
+  cert-manager   root:cert-manager:cert-mgr    Bound   10d
+
+Output (wide):
+  NAME           EXPORT                        PHASE   CLAIMS    READY   AGE
+  my-binding     root:my-service:my-export     Bound   2/2       True    5d
+  cert-manager   root:cert-manager:cert-mgr    Bound   1/3       False   10d
+
+--------------------------------------------------------------------------------
+kubectl kcp bind get [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp bind get <binding-name> [flags]
+
+Description:
+  Get details of a specific APIBinding.
+  Alias for: kubectl kcp apibinding get
+
+Flags:
+  -o, --output string    Output format: table|json|yaml (default: table)
+
+Examples:
+  kubectl kcp bind get my-binding
+  kubectl kcp bind get my-binding -o yaml
+
+--------------------------------------------------------------------------------
+kubectl kcp bind delete [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp bind delete <binding-name> [flags]
+
+Description:
+  Delete an APIBinding.
+  Alias for: kubectl kcp apibinding delete
+
+Flags:
+  --confirm              Skip confirmation prompt
+
+Examples:
+  kubectl kcp bind delete my-binding
+  kubectl kcp bind delete my-binding --confirm
+
+--------------------------------------------------------------------------------
+kubectl kcp apibinding list [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apibinding list [flags]
+
+Description:
+  List all APIBindings in the current workspace.
+
+Flags:
+  -o, --output string    Output format: table|wide|json|yaml (default: table)
+  --show-claims          Include permission claims status
+  -l, --selector string  Label selector
+
+Examples:
+  kubectl kcp apibinding list
+  kubectl kcp apibinding list -o yaml
+  kubectl kcp apibinding list --show-claims
+
+--------------------------------------------------------------------------------
+kubectl kcp apibinding get [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apibinding get <name> [flags]
+
+Description:
+  Get detailed information about a specific APIBinding.
+
+Flags:
+  -o, --output string    Output format: table|json|yaml (default: table)
+
+Examples:
+  kubectl kcp apibinding get my-binding
+  kubectl kcp apibinding get my-binding -o yaml
+
+Output (table):
+  Name:         my-binding
+  Export:       root:my-service:my-export
+  Phase:        Bound
+  Created:      2024-01-15T10:30:00Z
+
+  Permission Claims:
+    RESOURCE      GROUP   STATE      IDENTITY HASH
+    secrets       core    Accepted   abc123...
+    configmaps    core    Accepted   def456...
+
+  Bound Resources:
+    RESOURCE      GROUP           VERSION
+    widgets       example.com     v1
+    gadgets       example.com     v1beta1
+
+--------------------------------------------------------------------------------
+kubectl kcp apibinding delete [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apibinding delete <name> [flags]
+
+Flags:
+  --confirm              Skip confirmation prompt
+  --wait                 Wait for deletion to complete
+
+Examples:
+  kubectl kcp apibinding delete my-binding
+  kubectl kcp apibinding delete my-binding --confirm --wait
+
+--------------------------------------------------------------------------------
+kubectl kcp apibinding claims [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apibinding claims <name> [flags]
+
+Description:
+  View permission claims for a specific APIBinding.
+  Convenience command - same as: kubectl kcp claims get apibinding <name>
+
+Flags:
+  -o, --output string    Output format: table|json|yaml (default: table)
+
+Examples:
+  kubectl kcp apibinding claims my-binding
+
+Output:
+  RESOURCE      GROUP   STATE      IDENTITY HASH
+  secrets       core    Accepted   abc123...
+  configmaps    core    Pending    def456...
+  pods          core    Rejected   ghi789...
+
+--------------------------------------------------------------------------------
+kubectl kcp apibinding update [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apibinding update <name> [flags]
+
+Description:
+  Update an APIBinding's permission claims.
+
+Flags:
+  --accept-claim list    Claims to accept (format: resource.group)
+  --reject-claim list    Claims to reject (format: resource.group)
+
+Examples:
+  # Accept a pending claim
+  kubectl kcp apibinding update my-binding --accept-claim secrets.core
+
+  # Reject a claim
+  kubectl kcp apibinding update my-binding --reject-claim configmaps.core
+
+  # Multiple updates
+  kubectl kcp apibinding update my-binding \
+    --accept-claim secrets.core \
+    --reject-claim pods.core
+
+--------------------------------------------------------------------------------
+kubectl kcp apiexport list [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apiexport list [flags]
+
+Description:
+  List APIExports in the current workspace (for API providers).
+
+Flags:
+  -o, --output string    Output format: table|wide|json|yaml (default: table)
+  -l, --selector string  Label selector
+
+Examples:
+  kubectl kcp apiexport list
+  kubectl kcp apiexport list -o wide
+
+Output (table):
+  NAME           IDENTITY HASH   CLAIMS   AGE
+  my-export      abc123...       3        30d
+  other-export   def456...       0        15d
+
+--------------------------------------------------------------------------------
+kubectl kcp apiexport get [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apiexport get <name> [flags]
+
+Description:
+  Get detailed information about a specific APIExport.
+
+Flags:
+  -o, --output string    Output format: table|json|yaml (default: table)
+
+Examples:
+  kubectl kcp apiexport get my-export
+  kubectl kcp apiexport get my-export -o yaml
+
+Output:
+  Name:           my-export
+  Identity Hash:  abc123...
+  Created:        2024-01-01T00:00:00Z
+
+  Exported Resources:
+    RESOURCE      GROUP           VERSION   SCHEMA
+    widgets       example.com     v1        widgets.v1.abc123
+    gadgets       example.com     v1beta1   gadgets.v1beta1.def456
+
+  Permission Claims:
+    RESOURCE      GROUP   ALL   SELECTOR
+    secrets       core    No    app=my-service
+    configmaps    core    Yes   -
+
+--------------------------------------------------------------------------------
+kubectl kcp apiexport search [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp apiexport search [flags]
+
+Description:
+  Search for available APIExports that can be bound.
+  Discovers exports across workspaces based on permissions.
+
+Flags:
+  --workspace string     Start search from this workspace path
+  --resource string      Filter by exported resource type
+  --group string         Filter by API group
+  -o, --output string    Output format: table|json|yaml (default: table)
+
+Examples:
+  # Find all bindable exports
+  kubectl kcp apiexport search
+
+  # Search from specific workspace
+  kubectl kcp apiexport search --workspace root:my-org
+
+  # Find exports that provide a specific resource
+  kubectl kcp apiexport search --resource certificates --group cert-manager.io
+
+Output:
+  PATH                              EXPORT           RESOURCES
+  root:cert-manager                 cert-manager     certificates, issuers, ...
+  root:my-org:services              my-service       widgets, gadgets
+  root:platform                     monitoring       servicemonitors, ...
+
+--------------------------------------------------------------------------------
+kubectl kcp claims accept [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp claims accept <binding-name> <claim> [flags]
+
+Description:
+  Accept a pending permission claim for an APIBinding.
+
+Arguments:
+  binding-name    Name of the APIBinding
+  claim           Claim to accept (format: resource.group)
+
+Examples:
+  kubectl kcp claims accept my-binding secrets.core
+  kubectl kcp claims accept my-binding configmaps.core
+
+--------------------------------------------------------------------------------
+kubectl kcp claims reject [NEW]
+--------------------------------------------------------------------------------
+Usage:
+  kubectl kcp claims reject <binding-name> <claim> [flags]
+
+Description:
+  Reject a permission claim for an APIBinding.
+
+Arguments:
+  binding-name    Name of the APIBinding
+  claim           Claim to reject (format: resource.group)
+
+Examples:
+  kubectl kcp claims reject my-binding secrets.core
+  kubectl kcp claims reject my-binding pods.core
+
+================================================================================
+USER JOURNEY EXAMPLES
+================================================================================
+
+SCENARIO 1: Consumer binds to an API service
+----------------------------------------------
+# 1. Discover available exports
+kubectl kcp apiexport search
+kubectl kcp apiexport search --resource certificates
+
+# 2. Create binding
+kubectl kcp bind apiexport root:cert-manager:cert-manager --name cert-mgr
+
+# 3. Check binding status
+kubectl kcp bind list
+kubectl kcp bind get cert-mgr
+
+# 4. Handle permission claims
+kubectl kcp apibinding claims cert-mgr
+kubectl kcp claims accept cert-mgr secrets.core
+kubectl kcp claims reject cert-mgr configmaps.core
+
+
+SCENARIO 2: View and manage existing bindings
+----------------------------------------------
+# List all bindings
+kubectl kcp bind list
+kubectl kcp bind list -o wide --show-claims
+
+# Get details
+kubectl kcp bind get my-binding
+kubectl kcp apibinding get my-binding -o yaml
+
+# Update claims on existing binding
+kubectl kcp apibinding update my-binding --accept-claim secrets.core
+
+# Remove a binding
+kubectl kcp bind delete old-binding
+
+
+SCENARIO 3: API Provider manages exports
+----------------------------------------------
+# List exports I provide
+kubectl kcp apiexport list
+
+# View export details
+kubectl kcp apiexport get my-export
+kubectl kcp apiexport get my-export -o yaml
+
+
+================================================================================
+ALIAS RELATIONSHIPS
+================================================================================
+
+User-Friendly Command              Full Resource Command
+--------------------------         ----------------------------------
+kubectl kcp bind list         →    kubectl kcp apibinding list
+kubectl kcp bind get <n>      →    kubectl kcp apibinding get <n>
+kubectl kcp bind delete <n>   →    kubectl kcp apibinding delete <n>
+kubectl kcp apibinding        →    kubectl kcp apibinding claims <n>
+  claims <n>                         (same as: kubectl kcp claims get apibinding <n>)
+
+================================================================================
+IMPLEMENTATION NOTES
+================================================================================
+
+1. Alias Implementation:
+   - `bind list/get/delete` should call the same underlying code as `apibinding`
+   - Can be implemented as Cobra command aliases or by sharing Options structs
+
+2. Output Formatting:
+   - All list/get commands should support: table, wide, json, yaml
+   - Use consistent column names across related commands
+
+3. Backward Compatibility:
+   - `kubectl kcp bind apiexport` remains unchanged
+   - `kubectl kcp claims get apibinding` remains unchanged
+   - New commands are additions, not replacements
+
+4. Future Considerations:
+   - `kubectl kcp apiexport create` for API providers (with wizard?)
+   - `kubectl kcp apibinding edit` for interactive editing
+   - Watch support: `kubectl kcp bind list --watch`
+
+================================================================================
+QUESTIONS FOR DISCUSSION
+================================================================================
+
+1. Should `bind list` show only Phase=Bound bindings, or all bindings?
+
+2. For `apiexport search`, what's the discovery mechanism?
+   - Based on workspace hierarchy permissions?
+   - Via APIExportEndpointSlice?
+
+3. Should `claims accept/reject` support multiple claims in one command?
+   kubectl kcp claims accept my-binding secrets.core configmaps.core
+
+4. Do we need `kubectl kcp unbind <name>` as alias for `bind delete`?
+
+5. Output format preferences:
+   - Default to table or wide?
+   - Include identity hash in default output?
+
+================================================================================

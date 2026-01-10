@@ -1,0 +1,1016 @@
+# KCP E2E Tests Memory Palace
+## Using Jim Kwik's Method + Crows & Cobra Panchatantra Story
+
+---
+
+## THE STORY CONTINUES: The Investigation
+
+After the cobra was defeated, the King ordered a GRAND INVESTIGATION.
+His guards would search EVERY corner of the kingdom to ensure no threats remained.
+Each guard was assigned a DISTRICT to patrol and TEST for dangers.
+
+This is the story of how the kingdom's 25 DISTRICTS were tested for safety.
+
+---
+
+## MEMORY PALACE OVERVIEW
+
+The kingdom has 5 REGIONS, each with multiple DISTRICTS (test directories).
+Walk through each region in sequence to memorize all e2e test categories.
+
+```
+THE KINGDOM OF KCP TESTING
+==========================
+
+REGION 1: THE ROYAL COURT (Core APIs)
+  - District 1: APIBinding Hall
+  - District 2: Authorizer Tower
+  - District 3: Virtual Palace
+
+REGION 2: THE MARKETPLACE (Resources)
+  - District 4: Workspace Bazaar
+  - District 5: WorkspaceType Guild
+  - District 6: CRD Smithy
+
+REGION 3: THE TREASURY (Data & Cache)
+  - District 7: Cache Vault
+  - District 8: Quota Counting House
+  - District 9: Garbage Pits
+
+REGION 4: THE FORTRESS (Security)
+  - District 10: Authentication Gates
+  - District 11: Conformance Barracks
+  - District 12: Audit Scrolls
+
+REGION 5: THE OUTSKIRTS (Infrastructure)
+  - District 13: Reconciler Workshops
+  - District 14: Mounts Stables
+  - District 15: Server Watchtower
+```
+
+---
+
+## REGION 1: THE ROYAL COURT (Core APIs)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### DISTRICT 1: APIBINDING HALL (DETAILED)
+**Path:** `test/e2e/apibinding/`
+**Story:** The grand hall where BINDING ceremonies happen
+
+**Vivid Image:**
+A majestic hall with CHAINS (bindings) hanging from the ceiling.
+Priests perform binding ceremonies at 9 ALTARS (test files).
+
+---
+
+## THE 9 ALTARS OF APIBINDING HALL
+
+### ALTAR 1: THE IMMUTABILITY STONE
+**File:** `apibinding_test.go`
+**Mnemonic:** "Once BOUND, forever BOUND" (like marriage vows)
+
+**Priest 1: TestAPIBindingAPIExportReferenceImmutability**
+```
+SCENE: A priest tries to CHANGE a wedding ring after ceremony
+RESULT: "APIExport reference must not be changed" - FORBIDDEN!
+```
+
+**Code Ritual:**
+```go
+// The binding vow - cannot be changed!
+_, err = kcpClusterClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Patch(
+    ctx, binding.Name, types.MergePatchType,
+    []byte(`{"spec":{"reference":{"export":{"path":"other","name":"other-export"}}}}`),
+    metav1.PatchOptions{},
+)
+require.Error(t, err)
+require.Contains(t, err.Error(), "APIExport reference must not be changed")
+```
+
+**Memory Image:** A stone tablet with carved chains - once carved, cannot be erased.
+
+**Priest 2: TestAPIBinding**
+```
+SCENE: Grand binding ceremony with MULTIPLE providers and consumers
+TESTS: Discovery, OpenAPI, CRUD, naming conflicts, virtual workspaces
+```
+
+**Code Ritual:**
+```go
+// Check API group appears in discovery
+resources, err := discoveryClient.ServerResourcesForGroupVersion("wildwest.dev/v1alpha1")
+require.NoError(t, err)
+require.Contains(t, resources.APIResources, "cowboys")
+```
+
+---
+
+### ALTAR 2: THE UNBINDING FLAME
+**File:** `apibinding_deletion_test.go`
+**Mnemonic:** "Fire dissolves all bonds" (deletion ceremony)
+
+**Priest: TestAPIBindingDeletion**
+```
+SCENE: A sacred flame that DISSOLVES bindings properly
+FLOW:
+  1. Binding gets FINALIZER (protective seal)
+  2. Cowboys API appears in discovery
+  3. Create cowboys resources
+  4. DELETE binding → creates verb REMOVED
+  5. Resources with finalizers PERSIST
+  6. New creation FORBIDDEN
+  7. Remove finalizers → binding DELETED
+```
+
+**Code Ritual:**
+```go
+// The deletion dance
+err = kcpClusterClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Delete(
+    ctx, binding.Name, metav1.DeleteOptions{},
+)
+
+// New creation forbidden during deletion
+_, err = dynamicClient.Cluster(consumerPath).Resource(cowboysGVR).Create(
+    ctx, newCowboy, metav1.CreateOptions{},
+)
+require.True(t, apierrors.IsForbidden(err)) // FORBIDDEN!
+```
+
+**Memory Image:** A bonfire where broken chains are thrown - but only after all attached items are removed.
+
+---
+
+### ALTAR 3: THE CLUSTER BRIDGE
+**File:** `apibinding_logicalcluster_test.go`
+**Mnemonic:** "Bridge connects two CLUSTERS" (cross-cluster access)
+
+**Priest 1: TestAPIBindingLogicalCluster**
+```
+SCENE: A magical bridge letting providers SEE consumer's cluster
+TESTS: Permission claims for LogicalCluster access
+```
+
+**Code Ritual:**
+```go
+// Provider can see consumer's LogicalCluster through permission claims
+permissionClaims := []apisv1alpha1.PermissionClaim{{
+    GroupResource: apisv1alpha1.GroupResource{
+        Group:    "core.kcp.io",
+        Resource: "logicalclusters",
+    },
+    All: true,
+}}
+
+// Provider lists clusters through virtual workspace
+clusters, err := providerClient.CoreV1alpha1().LogicalClusters().List(ctx, metav1.ListOptions{})
+require.Equal(t, consumerClusterName, clusters.Items[0].Name)
+```
+
+**Priest 2: TestAPIBindingCRDs**
+```
+SCENE: Bridge also lets provider see consumer's CRDs
+```
+
+**Memory Image:** A glowing bridge between two floating islands (clusters).
+
+---
+
+### ALTAR 4: THE PERMISSION CHALICE
+**File:** `apibinding_permissionclaims_test.go`
+**Mnemonic:** "Drink from chalice = Accept permissions" (blessing ceremony)
+
+**Priest: TestAPIBindingPermissionClaimsConditions**
+```
+SCENE: A golden chalice that validates PERMISSION CLAIMS
+FLOW:
+  1. Invalid claims hash → PermissionClaimsValid=False
+  2. Correct identity hash → PermissionClaimsValid=True
+  3. Claims applied → PermissionClaimsApplied=True
+```
+
+**Code Ritual:**
+```go
+// The 5 sacred claims (C-S-S-S-S: Configmaps, Secrets, ServiceAccounts, Sheriffs, SubjectAccessReviews)
+claims := []apisv1alpha1.PermissionClaim{
+    {GroupResource: apisv1alpha1.GroupResource{Resource: "configmaps"}},
+    {GroupResource: apisv1alpha1.GroupResource{Resource: "secrets"}},
+    {GroupResource: apisv1alpha1.GroupResource{Resource: "serviceaccounts"}},
+    {GroupResource: apisv1alpha1.GroupResource{Group: "wildwest.dev", Resource: "sheriffs"}},
+    {GroupResource: apisv1alpha1.GroupResource{Group: "authorization.k8s.io", Resource: "subjectaccessreviews"}},
+}
+
+// Wait for claims to be valid
+framework.EventuallyCondition(t, func() (*apisv1alpha2.APIBinding, error) {
+    return client.Get(ctx, binding.Name, metav1.GetOptions{})
+}, apisv1alpha2.PermissionClaimsValid)
+```
+
+**Memory Image:** A priest drinking from a chalice with 5 gemstones (C-S-S-S-S).
+
+---
+
+### ALTAR 5: THE PROTECTED SEAL
+**File:** `apibinding_protected_test.go`
+**Mnemonic:** "Royal seal protects Gateway" (protected APIs)
+
+**Priest: TestProtectedAPI**
+```
+SCENE: A royal seal that protects GATEWAY API resources
+TESTS: TLSRoutes binding and discovery
+```
+
+**Code Ritual:**
+```go
+// Install protected TLSRoutes schema
+schema := &apisv1alpha1.APIResourceSchema{
+    ObjectMeta: metav1.ObjectMeta{Name: "tlsroutes.gateway.networking.k8s.io"},
+    Spec: apisv1alpha1.APIResourceSchemaSpec{
+        Group: "gateway.networking.k8s.io",
+        Names: apiextensionsv1.CustomResourceDefinitionNames{
+            Plural:   "tlsroutes",
+            Singular: "tlsroute",
+            Kind:     "TLSRoute",
+        },
+    },
+}
+
+// Binding becomes ready
+framework.EventuallyCondition(t, getBinding, apisv1alpha2.InitialBindingCompleted)
+framework.EventuallyCondition(t, getBinding, apisv1alpha2.BindingUpToDate)
+```
+
+**Memory Image:** A wax seal with "GATEWAY" embossed, protecting a scroll.
+
+---
+
+### ALTAR 6: THE WEBHOOK BELLS
+**File:** `apibinding_webhook_test.go`
+**Mnemonic:** "Bells ring for every HOOK" (webhook validation)
+
+**Priest 1: TestAPIBindingMutatingWebhook**
+```
+SCENE: Bells that MUTATE (transform) offerings
+TESTS: Logical cluster annotation on webhook calls
+```
+
+**Priest 2: TestAPIBindingValidatingWebhook**
+```
+SCENE: Bells that VALIDATE (verify) offerings
+```
+
+**Code Ritual:**
+```go
+// Register mutating webhook
+webhook := &admissionregistrationv1.MutatingWebhookConfiguration{
+    Webhooks: []admissionregistrationv1.MutatingWebhook{{
+        Name: "mutate.cowboys.wildwest.dev",
+        Rules: []admissionregistrationv1.RuleWithOperations{{
+            Operations: []admissionregistrationv1.OperationType{"CREATE"},
+            Rule: admissionregistrationv1.Rule{
+                APIGroups:   []string{"wildwest.dev"},
+                APIVersions: []string{"v1alpha1"},
+                Resources:   []string{"cowboys"},
+            },
+        }},
+    }},
+}
+
+// Verify webhook receives correct cluster annotation
+require.Equal(t, targetClusterName, admissionReview.Request.Object.Annotations["kcp.io/cluster"])
+```
+
+**Memory Image:** Two bells - gold (mutating) and silver (validating) - ringing together.
+
+---
+
+### ALTAR 7: THE CROSS-REALM PORTAL
+**File:** `cross_workspace_auth_test.go`
+**Mnemonic:** "Portal connects 4 REALMS" (4 auth methods)
+
+**4 Portal Keys (4 Tests):**
+
+| Key | Test | Auth Method |
+|-----|------|-------------|
+| 🔑 OIDC | TestWorkspaceAuth | OIDC token authentication |
+| 🔑 SA | TestServiceAccount | Service Account token |
+| 🔑 SCOPE | TestScopedUser | Scoped user restriction |
+| 🔑 WARRANT | TestUserWithWarrants | Warrant-based delegation |
+
+**Code Ritual (OIDC):**
+```go
+// OIDC user binds to provider
+oidcConfig := framework.StaticTokenUserConfig("oidc-user", cfg)
+oidcClient, _ := kcpclientset.NewForConfig(oidcConfig)
+
+binding := &apisv1alpha2.APIBinding{
+    Spec: apisv1alpha2.APIBindingSpec{
+        Reference: apisv1alpha2.BindingReference{
+            Export: &apisv1alpha2.ExportBindingReference{
+                Path: providerPath.String(),
+                Name: "cowboys",
+            },
+        },
+    },
+}
+_, err := oidcClient.Cluster(consumerPath).ApisV1alpha2().APIBindings().Create(ctx, binding, metav1.CreateOptions{})
+```
+
+**Memory Image:** A portal with 4 keyholes - OIDC, SA, SCOPE, WARRANT.
+
+---
+
+### ALTAR 8: THE DEFAULT SCROLL
+**File:** `default_apibinding_test.go`
+**Mnemonic:** "Scroll auto-writes bindings" (automatic binding)
+
+**Priest: TestDefaultAPIBinding**
+```
+SCENE: A magical scroll that AUTO-CREATES bindings via WorkspaceType
+FLOW:
+  1. WorkspaceType defines DefaultAPIBindings
+  2. Consumer workspace created with type
+  3. APIBinding AUTO-CREATED
+  4. Permission claims AUTO-APPLIED
+  5. Export updates → Binding AUTO-UPDATED
+```
+
+**Code Ritual:**
+```go
+// WorkspaceType with default bindings
+workspaceType := &tenancyv1alpha1.WorkspaceType{
+    Spec: tenancyv1alpha1.WorkspaceTypeSpec{
+        DefaultAPIBindings: []tenancyv1alpha1.APIExportReference{{
+            Path:   providerPath.String(),
+            Export: "cowboys",
+        }},
+    },
+}
+
+// Consumer workspace auto-gets binding
+consumer := &tenancyv1alpha1.Workspace{
+    Spec: tenancyv1alpha1.WorkspaceSpec{
+        Type: tenancyv1alpha1.WorkspaceTypeReference{
+            Name: workspaceType.Name,
+            Path: providerPath.String(),
+        },
+    },
+}
+
+// Binding appears automatically!
+bindings, _ := client.ApisV1alpha2().APIBindings().List(ctx, metav1.ListOptions{})
+require.True(t, strings.HasPrefix(bindings.Items[0].Name, "cowboys"))
+```
+
+**Memory Image:** A scroll that writes itself when you enter a room.
+
+---
+
+### ALTAR 9: THE MAXIMAL THRONE
+**File:** `maximalpermissionpolicy_authorizer_test.go`
+**Mnemonic:** "Throne grants MAXIMUM power" (permission policy)
+
+**Priest 1: TestMaximalPermissionPolicyAuthorizerSystemGroupProtection**
+```
+SCENE: Throne protects SYSTEM resources from regular users
+TESTS: Non-admin cannot modify status, admin can
+```
+
+**Priest 2: TestMaximalPermissionPolicyAuthorizer**
+```
+SCENE: Throne enforces RBAC with maximal permission policy
+FLOW:
+  1. Provider1 HAS MaximalPermissionPolicy → status updates FORBIDDEN
+  2. Provider2 NO policy → status updates ALLOWED
+  3. RBAC restricts user-2 to get/list only
+  4. After APIExport deletion → RBAC still enforced
+```
+
+**Code Ritual:**
+```go
+// With MaximalPermissionPolicy - status update FORBIDDEN
+export := &apisv1alpha1.APIExport{
+    Spec: apisv1alpha1.APIExportSpec{
+        MaximalPermissionPolicy: &apisv1alpha1.MaximalPermissionPolicy{
+            Local: &apisv1alpha1.LocalAPIExportPolicy{},
+        },
+    },
+}
+
+// User cannot update status
+_, err := userClient.Resource(cowboysGVR).UpdateStatus(ctx, cowboy, metav1.UpdateOptions{})
+require.True(t, apierrors.IsForbidden(err)) // FORBIDDEN by throne!
+```
+
+**Memory Image:** A golden throne with a shield emblem blocking unauthorized hands.
+
+---
+
+## APIBINDING HALL MEMORY SEQUENCE
+
+**Walk through the 9 altars in order:**
+
+```
+1. IMMUTABILITY STONE → "Once bound, forever bound"
+       ↓
+2. UNBINDING FLAME → "Fire dissolves with finalizers"
+       ↓
+3. CLUSTER BRIDGE → "Bridge sees LogicalClusters"
+       ↓
+4. PERMISSION CHALICE → "Drink C-S-S-S-S claims"
+       ↓
+5. PROTECTED SEAL → "Gateway APIs sealed"
+       ↓
+6. WEBHOOK BELLS → "Gold mutates, Silver validates"
+       ↓
+7. CROSS-REALM PORTAL → "4 keys: OIDC-SA-SCOPE-WARRANT"
+       ↓
+8. DEFAULT SCROLL → "Auto-writes via WorkspaceType"
+       ↓
+9. MAXIMAL THRONE → "Throne blocks unauthorized status"
+```
+
+**Mnemonic Sentence:**
+"**I**mmutable **U**nbinding **C**lusters **P**ermit **P**rotected **W**ebhooks **C**rossing **D**efaults **M**aximally"
+
+First letters: **I-U-C-P-P-W-C-D-M** = "I Usually Create Pretty Protected Webhooks, Crossing Default Maximums"
+
+---
+
+### DISTRICT 2: AUTHORIZER TOWER
+**Path:** `test/e2e/authorizer/`
+**Story:** The tall tower where AUTHORIZATION decisions are made
+
+**Vivid Image:**
+A 7-story tower, each floor has a JUDGE (test file):
+
+| Floor | Test File | Judge's Domain |
+|-------|-----------|----------------|
+| 1 | `authorizer_test.go` | Main authorization judge |
+| 2 | `authorizationorder_test.go` | Order of checks |
+| 3 | `impersonate_test.go` | Identity disguises |
+| 4 | `rootcacertconfigmap_test.go` | Certificate verification |
+| 5 | `scopes_test.go` | Scope boundaries |
+| 6 | `serviceaccounts_test.go` | Service identity |
+| 7 | `workspace_test.go` | Workspace access |
+
+**Memory Hook:** "7 JUDGES in the TOWER decide who enters"
+
+**Key Pattern:**
+```go
+// Tower setup ritual
+framework.AdmitWorkspaceAccess(t, ctx, kubeClient, org, []string{"user-1"})
+```
+
+---
+
+### DISTRICT 3: VIRTUAL PALACE
+**Path:** `test/e2e/virtual/`
+**Story:** An ethereal palace that exists in VIRTUAL space
+
+**Vivid Image:**
+A shimmering palace with 4 WINGS that phase in and out of reality:
+
+| Wing | Subdirectory | Purpose |
+|------|--------------|---------|
+| North | `apiexport/` | Export gateway (4 test files) |
+| South | `initializingworkspaces/` | Birth chamber |
+| East | `replication/` | Clone laboratory |
+| West | `terminatingworkspaces/` | Ending chamber |
+
+**North Wing Details (apiexport/):**
+- `virtualworkspace_test.go` - Main virtual tests (4 tests)
+- `binding_test.go` - Virtual binding (5 tests)
+- `authorizer_test.go` - Virtual auth (3 tests)
+- `openapi_test.go` - Virtual OpenAPI (1 test)
+
+**Memory Hook:** "VIRTUAL PALACE has 4 WINGS: N-S-E-W (Export-Init-Replicate-Terminate)"
+
+---
+
+## REGION 2: THE MARKETPLACE (Resources)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### DISTRICT 4: WORKSPACE BAZAAR
+**Path:** `test/e2e/workspace/`
+**Story:** A bustling bazaar where WORKSPACES are bought and sold
+
+**Vivid Image:**
+A marketplace with 2 STALLS:
+
+| Stall | Test File | What's Sold |
+|-------|-----------|-------------|
+| 1 | `deletion_test.go` | Workspace destruction services |
+| 2 | `inactive_test.go` | Dormant workspace storage |
+
+**Key Test:**
+- `TestWorkspaceLogicalClusterRelationship` - Tests workspace-cluster bond
+
+**Memory Hook:** "BAZAAR sells 2 things: DELETION and DORMANCY"
+
+---
+
+### DISTRICT 5: WORKSPACETYPE GUILD
+**Path:** `test/e2e/workspacetype/`
+**Story:** A guild that certifies WORKSPACE TYPES
+
+**Vivid Image:**
+A guild hall with a single MASTER EXAMINER:
+
+| Examiner | Test File | Examination |
+|----------|-----------|-------------|
+| Master | `controller_test.go` | Type certification |
+
+**Test Function:** `TestWorkspaceTypes`
+- Tests universal type
+- Tests explicit type declaration
+- Tests non-existing type rejection
+
+**Memory Hook:** "ONE MASTER certifies all workspace types"
+
+---
+
+### DISTRICT 6: CRD SMITHY
+**Path:** `test/e2e/customresourcedefinition/`
+**Story:** A blacksmith shop where CRDs are forged
+
+**Vivid Image:**
+A forge with ONE ANVIL:
+
+| Anvil | Test File | What's Forged |
+|-------|-----------|---------------|
+| Main | `customresourcedefinition_test.go` | CRD restrictions |
+
+**Test Function:** `TestCustomResourceCreation`
+- Tests CRD creation rules
+- Tests validation restrictions
+
+**Memory Hook:** "ONE ANVIL forges CRD restrictions"
+
+---
+
+## REGION 3: THE TREASURY (Data & Cache)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### DISTRICT 7: CACHE VAULT
+**Path:** `test/e2e/cache/`
+**Story:** An underground vault storing CACHED treasures
+
+**Vivid Image:**
+A vault with 2 CHAMBERS and an ASSETS room:
+
+| Chamber | Test File | Treasure Type |
+|---------|-----------|---------------|
+| 1 | `cache_server_test.go` | Server cache |
+| 2 | `replication_api_cache_test.go` | Replicated cache |
+
+**Assets Room:** `assets/` directory with:
+- `crd-instances.yaml`
+- `published-resource-instances.yaml`
+- `instances.yaml`
+
+**Memory Hook:** "VAULT has 2 CHAMBERS + 1 ASSETS room"
+
+---
+
+### DISTRICT 8: QUOTA COUNTING HOUSE
+**Path:** `test/e2e/quota/`
+**Story:** A counting house that tracks RESOURCE QUOTAS
+
+**Vivid Image:**
+A counting house with 4 ACCOUNTANTS (4 tests in one file):
+
+| Accountant | Test Function | What They Count |
+|------------|---------------|-----------------|
+| 1 | `TestKubeQuotaBuiltInCoreV1Types` | Core v1 resources |
+| 2 | Test 2 | Quota limits |
+| 3 | Test 3 | Cross-workspace quotas |
+| 4 | Test 4 | Quota enforcement |
+
+**Memory Hook:** "4 ACCOUNTANTS count all QUOTAS"
+
+---
+
+### DISTRICT 9: GARBAGE PITS
+**Path:** `test/e2e/garbagecollector/`
+**Story:** Deep pits where GARBAGE is collected and processed
+
+**Vivid Image:**
+Pits with 5 COLLECTORS (5 tests):
+
+| Collector | Test Function | Garbage Type |
+|-----------|---------------|--------------|
+| 1 | `TestGarbageCollectorBuiltInCoreV1Types` | Built-in resources |
+| 2 | Test 2 | Owner references |
+| 3 | Test 3 | Orphan cleanup |
+| 4 | Test 4 | Cascade deletion |
+| 5 | Test 5 | Finalizer handling |
+
+**Memory Hook:** "5 COLLECTORS clean 5 types of GARBAGE"
+
+---
+
+## REGION 4: THE FORTRESS (Security)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### DISTRICT 10: AUTHENTICATION GATES
+**Path:** `test/e2e/authentication/`
+**Story:** The main gates where IDENTITY is verified
+
+**Vivid Image:**
+Gates with 5 GATEKEEPERS (5 tests):
+
+| Gatekeeper | Test File | What They Check |
+|------------|-----------|-----------------|
+| All 5 | `workspace_test.go` | Workspace auth (5 scenarios) |
+
+**Memory Hook:** "5 GATEKEEPERS at the AUTH GATE"
+
+---
+
+### DISTRICT 11: CONFORMANCE BARRACKS
+**Path:** `test/e2e/conformance/`
+**Story:** Barracks where CONFORMANCE training happens
+
+**Vivid Image:**
+Training grounds with 5 DRILL SERGEANTS:
+
+| Sergeant | Test File | Training Focus |
+|----------|-----------|----------------|
+| 1 | `metadata_test.go` | Metadata discipline |
+| 2 | `crd_partial_metadata_test.go` | Partial metadata (2 tests) |
+| 3 | `cross_logical_cluster_list_test.go` | Cross-cluster listing (3 tests) |
+| 4 | `validatingadmissionpolicy_test.go` | Admission policy (2 tests) |
+| 5 | `webhook_test.go` | Webhook training (2 tests) |
+
+**Memory Hook:** "5 SERGEANTS drill CONFORMANCE"
+
+---
+
+### DISTRICT 12: AUDIT SCROLLS
+**Path:** `test/e2e/audit/`
+**Story:** A library of AUDIT scrolls recording all events
+
+**Vivid Image:**
+A library with 1 SCRIBE:
+
+| Scribe | Test File | Scroll Type |
+|--------|-----------|-------------|
+| Main | `audit_log_test.go` | Event recording |
+
+**Fixture:** `policy.yaml` - The audit rules scroll
+
+**Test:** `TestAuditLogs` - Tests audit event generation
+
+**Memory Hook:** "1 SCRIBE writes all AUDIT scrolls"
+
+---
+
+## REGION 5: THE OUTSKIRTS (Infrastructure)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### DISTRICT 13: RECONCILER WORKSHOPS
+**Path:** `test/e2e/reconciler/`
+**Story:** Workshops where RECONCILERS repair and maintain
+
+**Vivid Image:**
+A large workshop complex with 7 DEPARTMENTS:
+
+| Dept | Subdirectory | Workshop Focus |
+|------|--------------|----------------|
+| 1 | `apiexport/` | APIExport repair |
+| 2 | `workspace/` | Workspace maintenance (3 tests) |
+| 3 | `cache/` | Cache synchronization (2 tests) |
+| 4 | `workspacedeletion/` | Deletion handling |
+| 5 | `apiexportendpointslice/` | Endpoint repair (2 tests) |
+| 6 | `partitionset/` | Partition management (2 tests) |
+| 7 | `cachedresourceendpointslice/` | Cached endpoints |
+
+**Key Tests:**
+- `TestRequeueWhenIdentitySecretAdded` - Identity secret handling
+- `TestWorkspaceController` - Workspace scheduling
+
+**Memory Hook:** "7 WORKSHOP DEPARTMENTS reconcile everything"
+
+---
+
+### DISTRICT 14: MOUNTS STABLES
+**Path:** `test/e2e/mounts/`
+**Story:** Stables where workspace MOUNTS are kept
+
+**Vivid Image:**
+A stable with 1 STABLE MASTER:
+
+| Master | Test File | Mount Type |
+|--------|-----------|------------|
+| Main | `mounts_machinery_test.go` | Mount machinery |
+
+**Fixtures:**
+- `crd_kubecluster.yaml` - KubeCluster mount type
+- `kubecluster_mounts.yaml` - Mount configurations
+
+**Test:** `TestMountsMachinery` - Tests mount API and routing
+
+**Memory Hook:** "1 STABLE MASTER manages all MOUNTS"
+
+---
+
+### DISTRICT 15: SERVER WATCHTOWER
+**Path:** `test/e2e/server/`
+**Story:** A watchtower monitoring SERVER status
+
+**Vivid Image:**
+A tower with 2 WATCHMEN:
+
+| Watchman | Test File | What They Watch |
+|----------|-----------|-----------------|
+| Both | `url_test.go` | Server URLs (2 tests) |
+
+**Memory Hook:** "2 WATCHMEN monitor SERVER URLs"
+
+---
+
+## ADDITIONAL OUTPOSTS
+
+### OUTPOST A: HOME WORKSPACES
+**Path:** `test/e2e/homeworkspaces/`
+**Test:** `TestUserHomeWorkspaces` - User ~ workspace creation
+**Memory:** "HOME is where the ~ is"
+
+### OUTPOST B: WATCH CACHE
+**Path:** `test/e2e/watchcache/`
+**Tests:** 3 tests in `watchcache_enabled_test.go`
+**Memory:** "3 WATCHERS cache events"
+
+### OUTPOST C: OPENAPI
+**Path:** `test/e2e/openapi/`
+**Test:** 1 test in `openapi_test.go`
+**Memory:** "1 SPEC defines the API"
+
+### OUTPOST D: PROXY
+**Path:** `test/e2e/proxy/`
+**Test:** 1 test in `proxy_test.go`
+**Memory:** "1 PROXY routes requests"
+
+### OUTPOST E: VIRTUAL RESOURCES
+**Path:** `test/e2e/virtualresources/cachedresources/`
+**Test:** 1 test for cached virtual resources
+**Memory:** "1 VIRTUAL RESOURCE materializes"
+
+---
+
+## THE FRAMEWORK ARMORY
+**Path:** `test/e2e/framework/`
+**Story:** The armory supplying ALL test warriors
+
+**Vivid Image:**
+An armory with 7 WEAPON RACKS:
+
+| Rack | File | Weapons Provided |
+|------|------|------------------|
+| 1 | `kcp.go` | Server initialization, feature gates |
+| 2 | `flags.go` | Test configuration flags |
+| 3 | `suites.go` | Suite gating (`Suite(t, "control-plane")`) |
+| 4 | `util.go` | Helper utilities |
+| 5 | `organization.go` | Organization fixtures |
+| 6 | `users.go` | User access setup |
+| 7 | `kubectl.go` | CLI execution |
+
+**Key Weapons:**
+```go
+// Server sword
+server := kcptesting.SharedKcpServer(t)
+
+// Config shield
+cfg := server.BaseConfig(t)
+
+// Access amulet
+framework.AdmitWorkspaceAccess(t, ctx, kubeClient, org, users)
+
+// Suite scroll
+framework.Suite(t, "control-plane")
+```
+
+**Memory Hook:** "7 RACKS in the ARMORY arm all tests"
+
+---
+
+## THE FIXTURES TREASURY
+**Path:** `test/e2e/fixtures/`
+**Story:** A treasury of reusable TEST FIXTURES
+
+**Vivid Image:**
+Treasury with 5 VAULTS:
+
+| Vault | Directory | Treasures |
+|-------|-----------|-----------|
+| 1 | `apifixtures/` | API binding helpers |
+| 2 | `authfixtures/` | Auth setup helpers |
+| 3 | `kube/` | Kubernetes CRDs (7 embedded) |
+| 4 | `wildwest/` | Custom CRDs (cowboys, sheriffs) |
+| 5 | `webhook/` | Webhook fixtures |
+
+**Kube Vault Contents (7 CRDs):**
+1. `apps.k8s.io_deployments.yaml` (501KB)
+2. `core.k8s.io_pods.yaml` (497KB)
+3. `core.k8s.io_persistentvolumes.yaml` (67KB)
+4. `core.k8s.io_services.yaml` (28KB)
+5. `networking.k8s.io_networkpolicies.yaml` (32KB)
+6. `networking.k8s.io_ingresses.yaml` (21KB)
+7. `core.k8s.io_endpoints.yaml` (11KB)
+
+**Memory Hook:** "5 VAULTS with endless FIXTURES"
+
+---
+
+## QUICK RECALL: THE KINGDOM MAP
+
+```
+KINGDOM OF KCP E2E TESTING
+==========================
+
+REGION 1: ROYAL COURT (Core APIs)
+├── District 1: APIBinding Hall (9 altars)
+├── District 2: Authorizer Tower (7 floors)
+└── District 3: Virtual Palace (4 wings)
+
+REGION 2: MARKETPLACE (Resources)
+├── District 4: Workspace Bazaar (2 stalls)
+├── District 5: WorkspaceType Guild (1 master)
+└── District 6: CRD Smithy (1 anvil)
+
+REGION 3: TREASURY (Data & Cache)
+├── District 7: Cache Vault (2 chambers)
+├── District 8: Quota Counting House (4 accountants)
+└── District 9: Garbage Pits (5 collectors)
+
+REGION 4: FORTRESS (Security)
+├── District 10: Authentication Gates (5 gatekeepers)
+├── District 11: Conformance Barracks (5 sergeants)
+└── District 12: Audit Scrolls (1 scribe)
+
+REGION 5: OUTSKIRTS (Infrastructure)
+├── District 13: Reconciler Workshops (7 departments)
+├── District 14: Mounts Stables (1 master)
+└── District 15: Server Watchtower (2 watchmen)
+
+SUPPORT FACILITIES
+├── Framework Armory (7 weapon racks)
+└── Fixtures Treasury (5 vaults)
+```
+
+---
+
+## MNEMONICS FOR TEST COUNTS
+
+### Region 1: "9-7-4"
+- APIBinding: **9** test files
+- Authorizer: **7** test files
+- Virtual: **4** wings
+
+### Region 2: "2-1-1"
+- Workspace: **2** test files
+- WorkspaceType: **1** test file
+- CRD: **1** test file
+
+### Region 3: "2-4-5"
+- Cache: **2** test files
+- Quota: **4** tests
+- Garbage: **5** tests
+
+### Region 4: "5-5-1"
+- Authentication: **5** tests
+- Conformance: **5** test files
+- Audit: **1** test file
+
+### Region 5: "7-1-2"
+- Reconciler: **7** subdirectories
+- Mounts: **1** test file
+- Server: **2** tests
+
+**Master Mnemonic:** "974-211-245-551-712"
+(Remember as phone numbers!)
+
+---
+
+## TEST PATTERN RECIPES
+
+### Recipe 1: Standard Test Setup
+```go
+func TestExample(t *testing.T) {
+    t.Parallel()
+    framework.Suite(t, "control-plane")
+
+    server := kcptesting.SharedKcpServer(t)
+    ctx, cancel := context.WithCancel(context.Background())
+    t.Cleanup(cancel)
+
+    cfg := server.BaseConfig(t)
+}
+```
+
+### Recipe 2: Create Organization + Workspace
+```go
+org := framework.NewOrganizationFixture(t, server)
+ws := kcptesting.NewWorkspaceFixture(t, server, org.Path())
+```
+
+### Recipe 3: Setup User Access
+```go
+framework.AdmitWorkspaceAccess(t, ctx, kubeClient, org, []string{"user-1"})
+userCfg := framework.StaticTokenUserConfig("user-1", cfg)
+```
+
+### Recipe 4: Wait for Condition
+```go
+kcptestinghelpers.Eventually(t, func() (bool, string) {
+    obj, err := client.Get(ctx, name, metav1.GetOptions{})
+    if err != nil {
+        return false, err.Error()
+    }
+    return obj.Status.Phase == "Ready", "not ready"
+}, wait.ForeverTestTimeout, 100*time.Millisecond)
+```
+
+---
+
+## WALK-THROUGH STORY
+
+Read aloud while visualizing:
+
+### Chapter 1: Entering the Kingdom
+"I enter the KINGDOM OF KCP TESTING through the main gate.
+The guard hands me a map showing 5 REGIONS and 15 DISTRICTS.
+Each district tests a different part of the kingdom."
+
+### Chapter 2: The Royal Court
+"I visit the ROYAL COURT first. In the APIBINDING HALL, 9 priests
+perform binding ceremonies. In the AUTHORIZER TOWER, 7 judges
+make access decisions. In the VIRTUAL PALACE, 4 wings shimmer."
+
+### Chapter 3: The Marketplace
+"Next, I explore the MARKETPLACE. The WORKSPACE BAZAAR has 2 stalls.
+The WORKSPACETYPE GUILD has 1 master. The CRD SMITHY has 1 anvil."
+
+### Chapter 4: The Treasury
+"I descend to the TREASURY. The CACHE VAULT has 2 chambers.
+The QUOTA COUNTING HOUSE has 4 accountants. The GARBAGE PITS have 5 collectors."
+
+### Chapter 5: The Fortress
+"I climb to the FORTRESS. AUTHENTICATION GATES have 5 gatekeepers.
+CONFORMANCE BARRACKS have 5 sergeants. AUDIT SCROLLS have 1 scribe."
+
+### Chapter 6: The Outskirts
+"Finally, I visit the OUTSKIRTS. RECONCILER WORKSHOPS have 7 departments.
+MOUNTS STABLES have 1 master. SERVER WATCHTOWER has 2 watchmen."
+
+### Chapter 7: Arming Up
+"Before leaving, I visit the FRAMEWORK ARMORY (7 weapon racks) and
+the FIXTURES TREASURY (5 vaults) to collect my testing gear."
+
+---
+
+## PRACTICE EXERCISE
+
+Close your eyes and walk through:
+
+1. Enter the kingdom - see the 5 REGIONS
+2. Visit Royal Court - count 9-7-4 (Hall-Tower-Palace)
+3. Walk through Marketplace - count 2-1-1 (Bazaar-Guild-Smithy)
+4. Descend to Treasury - count 2-4-5 (Vault-House-Pits)
+5. Climb to Fortress - count 5-5-1 (Gates-Barracks-Scrolls)
+6. Explore Outskirts - count 7-1-2 (Workshops-Stables-Tower)
+7. Collect gear - 7 racks + 5 vaults
+
+---
+
+## QUICK REFERENCE: TEST PATHS
+
+| District | Path | Key Tests |
+|----------|------|-----------|
+| APIBinding Hall | `test/e2e/apibinding/` | 14 tests across 9 files |
+| Authorizer Tower | `test/e2e/authorizer/` | 9 tests across 7 files |
+| Virtual Palace | `test/e2e/virtual/` | 13+ tests across 4 subdirs |
+| Workspace Bazaar | `test/e2e/workspace/` | 2 tests |
+| WorkspaceType Guild | `test/e2e/workspacetype/` | 1 test |
+| CRD Smithy | `test/e2e/customresourcedefinition/` | 1 test |
+| Cache Vault | `test/e2e/cache/` | 2 tests |
+| Quota House | `test/e2e/quota/` | 4 tests |
+| Garbage Pits | `test/e2e/garbagecollector/` | 5 tests |
+| Auth Gates | `test/e2e/authentication/` | 5 tests |
+| Conformance | `test/e2e/conformance/` | 9 tests across 5 files |
+| Audit Scrolls | `test/e2e/audit/` | 1 test |
+| Reconciler | `test/e2e/reconciler/` | 11 tests across 7 subdirs |
+| Mounts | `test/e2e/mounts/` | 1 test |
+| Server | `test/e2e/server/` | 2 tests |
+
+---
+
+Created using Jim Kwik's Memory Palace technique with a Kingdom Investigation theme,
+continuing the Panchatantra narrative after the Crows and Cobra story.
+
+Key Principles Applied:
+1. LOCATION - 15 districts in 5 regions
+2. ASSOCIATION - Test categories linked to kingdom roles
+3. IMAGINATION - Vivid medieval imagery
+4. SEQUENCE - Logical flow through regions
+5. NUMBERS - Mnemonics for test counts (974-211-245-551-712)
